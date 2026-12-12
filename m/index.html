@@ -73,7 +73,7 @@ button.pick:focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
   ];
   var token = (location.hash || '').replace(/[^0-9a-f]/g, '');
   var $ = function (id) { return document.getElementById(id); };
-  var counts = {}, busy = false;
+  var counts = {}, rejected = {}, busy = false;
 
   function fail(t) { $('state').hidden = false; $('state').textContent = t; $('list').hidden = true; $('note').hidden = true; }
 
@@ -86,6 +86,7 @@ button.pick:focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
       var b = li.querySelector('button');
       if (!li.classList.contains('busy')) b.textContent = n ? 'ارفع مقطع ثاني لنفس المرحلة' : 'ارفع مقطع ' + s[1];
       b.disabled = busy || n >= 3;
+      if (!n && rejected[s[0]] !== undefined && !li.classList.contains('busy')) { var r = li.querySelector('.msg'); r.className = 'msg bad'; r.textContent = 'المقطع ما انقبل' + (rejected[s[0]] ? ': ' + rejected[s[0]] : '') + '. ارفع مقطع جديد.'; b.textContent = 'أعد رفع مقطع ' + s[1]; }
       if (n && !li.classList.contains('busy')) { var m = li.querySelector('.msg'); if (!m.classList.contains('bad')) { m.className = 'msg ok'; m.textContent = n === 1 ? 'وصلنا المقطع، جزاك الله خير' : 'وصلنا ' + n + ' مقاطع'; } }
     });
   }
@@ -163,7 +164,7 @@ button.pick:focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
       bar.style.width = '100%'; say('نثبّت المقطع…');
       var d = await gas({ action: 'done', stage: stage, file_id: done.id });
       if (!d.ok) throw new Error(d.error || 'ما تثبّت المقطع');
-      counts[stage] = (counts[stage] || 0) + 1;
+      counts[stage] = (counts[stage] || 0) + 1; delete rejected[stage];
       li.classList.remove('busy'); busy = false; say(''); render();
     } catch (e) {
       li.classList.remove('busy'); busy = false; render();
@@ -182,7 +183,7 @@ button.pick:focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
       $('order').textContent = 'عمرتهم · طلب ' + d.order_no;
       $('name').textContent = 'عمرة عن ' + d.name;
       $('who').textContent = (d.gender === 'female' ? 'امرأة' : 'رجل') + '، ' + (d.alive ? (d.gender === 'female' ? 'حيّة عاجزة' : 'حيّ عاجز') : (d.gender === 'female' ? 'متوفّاة' : 'متوفّى'));
-      counts = d.stages || {};
+      counts = d.stages || {}; rejected = d.rejected || {};
       build(); render();
       $('state').hidden = true; $('list').hidden = false; $('note').hidden = false;
     })
