@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>رفع مقاطع العمرة | عمرتهم</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/fonts/thmanyah-black.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Thmanyah';src:url('/assets/fonts/thmanyah-black.woff2') format('woff2');font-weight:900;font-display:swap}
+@font-face{font-family:'Plex';src:url('/assets/fonts/plex-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Plex';src:url('/assets/fonts/plex-semibold.woff2') format('woff2');font-weight:600;font-display:swap}
+:root{--night:#221B4B;--night-deep:#1A1440;--saffron:#F4A259;--saffron-soft:#FCE3C8;--cream:#FFF6EC;--ink:#15112F;--stone:#5F5970;--line:#E7E5EE;--ok:#1F8A5B;--bad:#B4321F}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Plex',system-ui,sans-serif;background:var(--night-deep);color:var(--ink);line-height:1.7;-webkit-text-size-adjust:100%}
+.top{background:var(--night);color:var(--cream);padding:calc(22px + env(safe-area-inset-top)) 20px 64px}
+.top small{display:block;color:var(--saffron);font-weight:600;font-size:15px}
+.top h1{font-family:'Thmanyah','Plex',sans-serif;font-weight:900;font-size:clamp(28px,8vw,40px);line-height:1.35;margin:6px 0 10px}
+.top p{margin:0;font-size:16px;opacity:.86}
+main{background:var(--cream);border-radius:26px 26px 0 0;margin-top:-36px;padding:22px 16px calc(40px + env(safe-area-inset-bottom));min-height:70vh}
+.wrap{max-width:520px;margin:0 auto}
+ol{list-style:none;margin:0;padding:0;counter-reset:s}
+li.stage{counter-increment:s;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+li.stage.next{border-color:var(--saffron);box-shadow:0 0 0 4px var(--saffron-soft)}
+li.stage.done{border-color:#BFE3D0}
+.head{display:flex;align-items:center;gap:12px}
+.num{flex:none;width:40px;height:40px;border-radius:50%;background:var(--night);color:var(--cream);display:grid;place-items:center;font-weight:600;font-size:18px}
+.num::before{content:counter(s)}
+.done .num{background:var(--ok)}
+.done .num::before{content:'✓'}
+.head h2{font-size:19px;font-weight:600;margin:0;line-height:1.4}
+.head span{display:block;font-size:14px;color:var(--stone);font-weight:400}
+button.pick{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;background:var(--night);color:var(--cream);font:600 17px 'Plex',sans-serif;padding:15px;min-height:54px;cursor:pointer}
+.next button.pick{background:var(--saffron);color:var(--night-deep)}
+.done button.pick{background:#fff;color:var(--night);border:1.5px solid var(--line)}
+button.pick:disabled{opacity:.5}
+button.pick:focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:14px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--saffron);transition:width .2s}
+.msg{font-size:15px;margin:10px 0 0;min-height:1.7em}
+.msg.bad{color:var(--bad);font-weight:600}
+.msg.ok{color:var(--ok);font-weight:600}
+.busy .bar{display:block}
+.note{font-size:14.5px;color:var(--stone);margin:18px 4px 0}
+.state{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:28px 18px;text-align:center;font-size:17px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <small id="order">عمرتهم</small>
+  <h1 id="name">رفع مقاطع العمرة</h1>
+  <p id="who"></p>
+</div></header>
+<main><div class="wrap">
+  <div id="state" class="state">لحظة، نجهّز الصفحة…</div>
+  <ol id="list" hidden></ol>
+  <p class="note" id="note" hidden>ارفع مقطع كل مرحلة أول ما تخلّصها، وخلّ الصفحة مفتوحة لين يكتمل الرفع. لو انقطع النت يكمّل الرفع من مكانه.</p>
+</div></main>
+<script>
+(function () {
+  var API = 'https://jswkdjrozjtvdpcqibal.supabase.co/rest/v1/rpc/store_upload_info';
+  var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impzd2tkanJvemp0dmRwY3FpYmFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwMDc4MzAsImV4cCI6MjEwOTU4MzgzMH0._8V57fGwsuVb-h5mRNhVWrBnOC4LpwMC-4MJzf4kIkw';
+  var GAS = 'https://script.google.com/macros/s/AKfycbz6bEegHY3uyF_HVHQluZr0QlPVzjA0I7G0osE0hsse7JD75deN3kKye1QrpZ-LYMOroQ/exec';
+  var STAGES = [
+    ['ihram', 'الإحرام والنية', 'من الميقات، مع نية العمرة عن المستفيد بالاسم'],
+    ['tawaf', 'الطواف', 'مقطع من الطواف حول الكعبة'],
+    ['sai', 'السعي', 'مقطع من السعي بين الصفا والمروة'],
+    ['halq', 'التحلل', 'بعد الحلق أو التقصير، مع الدعاء للمستفيد']
+  ];
+  var token = (location.hash || '').replace(/[^0-9a-f]/g, '');
+  var $ = function (id) { return document.getElementById(id); };
+  var counts = {}, busy = false;
+
+  function fail(t) { $('state').hidden = false; $('state').textContent = t; $('list').hidden = true; $('note').hidden = true; }
+
+  function render() {
+    var next = null;
+    STAGES.forEach(function (s) { if (!next && !counts[s[0]]) next = s[0]; });
+    STAGES.forEach(function (s) {
+      var li = $('s-' + s[0]), n = counts[s[0]] || 0;
+      li.className = 'stage' + (n ? ' done' : '') + (s[0] === next ? ' next' : '') + (li.classList.contains('busy') ? ' busy' : '');
+      var b = li.querySelector('button');
+      if (!li.classList.contains('busy')) b.textContent = n ? 'ارفع مقطع ثاني لنفس المرحلة' : 'ارفع مقطع ' + s[1];
+      b.disabled = busy || n >= 3;
+      if (n && !li.classList.contains('busy')) { var m = li.querySelector('.msg'); if (!m.classList.contains('bad')) { m.className = 'msg ok'; m.textContent = n === 1 ? 'وصلنا المقطع، جزاك الله خير' : 'وصلنا ' + n + ' مقاطع'; } }
+    });
+  }
+
+  function build() {
+    $('list').innerHTML = STAGES.map(function (s) {
+      return '<li class="stage" id="s-' + s[0] + '"><div class="head"><div class="num" aria-hidden="true"></div><h2>' + s[1] + '<span>' + s[2] + '</span></h2></div>' +
+        '<button class="pick" type="button">ارفع</button><input type="file" accept="video/*" hidden>' +
+        '<div class="bar"><i></i></div><p class="msg" role="status"></p></li>';
+    }).join('');
+    STAGES.forEach(function (s) {
+      var li = $('s-' + s[0]), inp = li.querySelector('input');
+      li.querySelector('button').addEventListener('click', function () { inp.value = ''; inp.click(); });
+      inp.addEventListener('change', function () { if (inp.files[0]) upload(s[0], inp.files[0]); });
+    });
+  }
+
+  function gas(body) {
+    body.token = token;
+    return fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { return r.json(); });
+  }
+
+  // يرسل من offset للآخر، ولو انقطع يسأل قوقل وين وصل ويكمّل
+  function put(url, file, offset, onp) {
+    return new Promise(function (res, rej) {
+      var x = new XMLHttpRequest();
+      x.open('PUT', url);
+      x.setRequestHeader('Content-Range', 'bytes ' + offset + '-' + (file.size - 1) + '/' + file.size);
+      x.upload.onprogress = function (e) { onp(offset + e.loaded); };
+      x.onload = function () { if (x.status === 200 || x.status === 201) { try { res(JSON.parse(x.responseText)); } catch (e) { rej(new Error('bad')); } } else rej(new Error('http ' + x.status)); };
+      x.onerror = x.ontimeout = function () { rej(new Error('net')); };
+      x.send(offset ? file.slice(offset) : file);
+    });
+  }
+  function where(url, file) {
+    return new Promise(function (res, rej) {
+      var x = new XMLHttpRequest();
+      x.open('PUT', url);
+      x.setRequestHeader('Content-Range', 'bytes */' + file.size);
+      x.onload = function () {
+        if (x.status === 200 || x.status === 201) { try { res({ file: JSON.parse(x.responseText) }); } catch (e) { rej(e); } return; }
+        if (x.status === 308) { var m = /bytes=0-(\d+)/.exec(x.getResponseHeader('Range') || ''); res({ offset: m ? Number(m[1]) + 1 : 0 }); return; }
+        rej(new Error('http ' + x.status));
+      };
+      x.onerror = function () { rej(new Error('net')); };
+      x.send();
+    });
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  async function upload(stage, file) {
+    if (busy) return;
+    var li = $('s-' + stage), msg = li.querySelector('.msg'), bar = li.querySelector('.bar i'), btn = li.querySelector('button');
+    var say = function (t, c) { msg.className = 'msg' + (c ? ' ' + c : ''); msg.textContent = t; };
+    if (!/^video\//.test(file.type || 'video/mp4')) { say('اختر مقطع فيديو', 'bad'); return; }
+    if (file.size > 700 * 1024 * 1024) { say('المقطع كبير مرة. قصّره أو صوّره بجودة أقل (الحد 700 ميجا).', 'bad'); return; }
+    busy = true; li.classList.add('busy'); bar.style.width = '0'; btn.textContent = 'جاري الرفع…'; render(); say('نجهّز الرفع…');
+    var lock = null;
+    try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    try {
+      var s = await gas({ action: 'start', stage: stage, size: file.size, mime: file.type || 'video/mp4', name: file.name, origin: location.origin });
+      if (!s.url) throw new Error(s.error || 'ما قدرنا نبدأ الرفع');
+      var onp = function (n) { var p = Math.min(99, Math.floor(n * 100 / file.size)); bar.style.width = p + '%'; say('جاري الرفع ' + p + '٪، لا تقفل الصفحة'); };
+      var offset = 0, done = null, tries = 0;
+      while (!done) {
+        try { done = await put(s.url, file, offset, onp); }
+        catch (e) {
+          if (++tries > 40) throw new Error('انقطع الرفع. تأكد من النت واضغط الزر مرة ثانية.');
+          say('النت ضعيف، نحاول نكمّل…');
+          await wait(Math.min(15000, 2000 * tries));
+          try { var w = await where(s.url, file); if (w.file) done = w.file; else offset = w.offset; } catch (e2) {}
+        }
+      }
+      bar.style.width = '100%'; say('نثبّت المقطع…');
+      var d = await gas({ action: 'done', stage: stage, file_id: done.id });
+      if (!d.ok) throw new Error(d.error || 'ما تثبّت المقطع');
+      counts[stage] = (counts[stage] || 0) + 1;
+      li.classList.remove('busy'); busy = false; say(''); render();
+    } catch (e) {
+      li.classList.remove('busy'); busy = false; render();
+      say(/[؀-ۿ]/.test(e.message) ? e.message : 'ما اكتمل الرفع. تأكد من النت واضغط الزر مرة ثانية.', 'bad');
+    }
+    try { if (lock) lock.release(); } catch (e) {}
+  }
+
+  window.addEventListener('beforeunload', function (e) { if (busy) { e.preventDefault(); e.returnValue = ''; } });
+
+  if (token.length !== 32) { fail('الرابط ناقص. افتحه من رسالة عمرتهم مثل ما وصلك.'); return; }
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ p_token: token }) })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.name) { fail('هذا الرابط غير صحيح أو انتهى. كلّم عمرتهم يرسلون لك رابط جديد.'); return; }
+      $('order').textContent = 'عمرتهم · طلب ' + d.order_no;
+      $('name').textContent = 'عمرة عن ' + d.name;
+      $('who').textContent = (d.gender === 'female' ? 'امرأة' : 'رجل') + '، ' + (d.alive ? (d.gender === 'female' ? 'حيّة عاجزة' : 'حيّ عاجز') : (d.gender === 'female' ? 'متوفّاة' : 'متوفّى'));
+      counts = d.stages || {};
+      build(); render();
+      $('state').hidden = true; $('list').hidden = false; $('note').hidden = false;
+    })
+    .catch(function () { fail('ما قدرنا نفتح الصفحة. تأكد من النت وحدّثها.'); });
+})();
+</script>
+</body>
+</html>
